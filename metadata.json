@@ -1,0 +1,6 @@
+{
+  "name": "Trek Uganda Wildlife Safaris",
+  "description": "Luxury wildlife safaris, gorilla trekking in Bwindi, and bespoke adventures across Uganda — the Pearl of Africa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

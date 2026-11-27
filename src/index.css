@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --color-forest: #102D22;
+    --color-forest-mid: #183D2E;
+    --color-gold: #D6A84E;
+    --color-cream: #F5F2E9;
+    --color-beige: #E8E3D5;
+    --color-charcoal: #1B2921;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #F5F2E9;
+    color: #1B2921;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
