@@ -13,6 +13,7 @@ import {
 } from '@vis.gl/react-google-maps';
 import { ArrowRight, Compass, MapPin } from 'lucide-react';
 import type { Destination, SafariPackage } from '../types/safari';
+import { UgandaLeafletFallbackMap } from './UgandaLeafletFallbackMap';
 
 const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || '';
 const UGANDA_CENTER = { lat: 1.3733, lng: 32.2903 };
@@ -137,12 +138,14 @@ function MapCanvas({
   infoWindowOpen,
   onSelect,
   onCloseInfoWindow,
+  onFallback,
 }: {
   items: DestinationWithCoords[];
   selectedId: string;
   infoWindowOpen: boolean;
   onSelect: (dest: Destination) => void;
   onCloseInfoWindow: () => void;
+  onFallback: () => void;
 }) {
   const status = useApiLoadingStatus();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -152,19 +155,14 @@ function MapCanvas({
   useEffect(() => {
     if (status === APILoadingStatus.AUTH_FAILURE) {
       window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+      onFallback();
+    } else if (status === APILoadingStatus.FAILED) {
+      onFallback();
     }
-  }, [status]);
+  }, [status, onFallback]);
 
   if (status === APILoadingStatus.FAILED || status === APILoadingStatus.AUTH_FAILURE) {
-    return (
-      <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#E8E3D5] text-[#102D22]">
-        <Compass className="w-8 h-8 text-[#D6A84E] mb-3" />
-        <p className="font-display text-lg font-semibold">Interactive Map Unavailable</p>
-        <p className="text-xs text-[#1B2921]/75 max-w-sm mt-1">
-          Use the destination buttons below to browse Uganda’s national parks and wildlife reserves.
-        </p>
-      </div>
-    );
+    return null;
   }
 
   return (
@@ -199,12 +197,21 @@ function MapCanvas({
 export function UgandaInteractiveMap({ destinations, packages }: UgandaInteractiveMapProps) {
   const [selectedId, setSelectedId] = useState<string>(destinations[0]?.id || '');
   const [infoWindowOpen, setInfoWindowOpen] = useState<boolean>(false);
+  const [useFallbackMap, setUseFallbackMap] = useState<boolean>(!GOOGLE_MAPS_API_KEY);
 
   useEffect(() => {
     if (!selectedId && destinations.length > 0) {
       setSelectedId(destinations[0].id);
     }
   }, [destinations, selectedId]);
+
+  useEffect(() => {
+    const handleFallback = () => {
+      setUseFallbackMap(true);
+    };
+    window.addEventListener('gmp-map-fallback', handleFallback);
+    return () => window.removeEventListener('gmp-map-fallback', handleFallback);
+  }, []);
 
   // Sort markers by latitude descending so southern pins render cleanly above northern pins
   const markerItems = useMemo<DestinationWithCoords[]>(() => {
@@ -235,6 +242,10 @@ export function UgandaInteractiveMap({ destinations, packages }: UgandaInteracti
     setInfoWindowOpen(false);
   }, []);
 
+  const handleActivateFallback = useCallback(() => {
+    setUseFallbackMap(true);
+  }, []);
+
   const relatedPackages = selectedDestination
     ? packages
         .filter((p) => {
@@ -251,7 +262,7 @@ export function UgandaInteractiveMap({ destinations, packages }: UgandaInteracti
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
       <div className="lg:col-span-7 flex flex-col">
         <div className="relative h-[420px] sm:h-[480px] rounded-xl overflow-hidden border border-[#102D22]/15 bg-[#E8E3D5]">
-          {GOOGLE_MAPS_API_KEY ? (
+          {GOOGLE_MAPS_API_KEY && !useFallbackMap ? (
             <APIProvider
               apiKey={GOOGLE_MAPS_API_KEY}
               libraries={['marker']}
@@ -264,16 +275,17 @@ export function UgandaInteractiveMap({ destinations, packages }: UgandaInteracti
                 infoWindowOpen={infoWindowOpen}
                 onSelect={handleSelectDestination}
                 onCloseInfoWindow={handleCloseInfoWindow}
+                onFallback={handleActivateFallback}
               />
             </APIProvider>
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#E8E3D5] text-[#102D22]">
-              <Compass className="w-8 h-8 text-[#D6A84E] mb-3" />
-              <p className="font-display text-lg font-semibold">Interactive Uganda Safari Map</p>
-              <p className="text-xs text-[#1B2921]/75 max-w-sm mt-1">
-                Configure VITE_GOOGLE_MAPS_API_KEY to enable the interactive Google Map view. Use the destination selector below to explore parks.
-              </p>
-            </div>
+            <UgandaLeafletFallbackMap
+              items={markerItems}
+              selectedId={selectedDestination?.id || ''}
+              infoWindowOpen={infoWindowOpen}
+              onSelect={handleSelectDestination}
+              onCloseInfoWindow={handleCloseInfoWindow}
+            />
           )}
         </div>
 

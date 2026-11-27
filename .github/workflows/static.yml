@@ -34,6 +34,8 @@ jobs:
         # npm install reconciles the lockfile in the runner and installs the project.
         run: npm install --legacy-peer-deps
       - name: Build site
+        env:
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY || vars.VITE_GOOGLE_MAPS_API_KEY || '' }}
         run: npm run build:gh-pages
       - name: Setup Pages
         uses: actions/configure-pages@v5
