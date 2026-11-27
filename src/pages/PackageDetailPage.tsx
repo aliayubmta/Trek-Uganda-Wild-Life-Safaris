@@ -15,6 +15,7 @@ import { ResilientImage } from '../components/ResilientImage';
 import { PackageCard } from '../components/PackageCard';
 import { buildWhatsAppSafariUrl } from '../components/WhatsAppFloatingButton';
 import { useCatalog } from '../context/CatalogContext';
+import { getStaticPackageDetail } from '../data/staticCatalog';
 
 export function PackageDetailPage() {
   const { slug } = useParams();
@@ -30,11 +31,24 @@ export function PackageDetailPage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const staticDetail = getStaticPackageDetail(slug || '');
+    if (staticDetail) {
+      setPkg(staticDetail.package);
+      setItinerary(staticDetail.itinerary);
+      setDays(staticDetail.days);
+      setSimilar(staticDetail.similarPackages);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
+
     fetch(`/api/packages/${encodeURIComponent(slug || '')}`)
       .then(async (res) => {
-        if (!res.ok) throw new Error('Safari package not found.');
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          throw new Error('Static fallback');
+        }
         return res.json();
       })
       .then((data) => {
@@ -44,9 +58,9 @@ export function PackageDetailPage() {
         setDays(data.days || []);
         setSimilar(data.similarPackages || []);
       })
-      .catch((err) => {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : 'Unable to load safari package.');
+      .catch(() => {
+        if (!active || staticDetail) return;
+        setError('Safari package not found.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -332,7 +346,7 @@ export function PackageDetailPage() {
               <p>
                 <strong>Direct Desk:</strong> {settings.contact_phone || '+256 779 026325'}
               </p>
-              <p>Enquire with zero obligation or proceed to verified online checkout.</p>
+              <p>Enquire with zero obligation or connect directly with our safari desk on WhatsApp.</p>
             </div>
           </aside>
         </div>

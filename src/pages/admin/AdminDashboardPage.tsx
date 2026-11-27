@@ -4,7 +4,6 @@ import {
   BookOpen,
   CalendarCheck,
   Compass,
-  CreditCard,
   FileText,
   Image as ImageIcon,
   LayoutDashboard,
@@ -29,7 +28,6 @@ import {
 } from './AdminContentModules';
 import {
   AdminCustomersModule,
-  AdminPaymentsModule,
   AdminSettingsRbacModule,
   AdminSiteSettingsModule,
 } from './AdminOperationsModules';
@@ -44,7 +42,6 @@ type ModuleKey =
   | 'blog'
   | 'testimonials'
   | 'customers'
-  | 'payments'
   | 'notifications'
   | 'content'
   | 'settings';
@@ -54,10 +51,6 @@ interface OverviewPayload {
     totalBookings: number;
     newEnquiries: number;
     confirmedBookings: number;
-    pendingPayments: number;
-    completedPayments: number;
-    revenueUsd: number;
-    revenueUgx: number;
   };
   recentBookings: BookingRecord[];
   recentEnquiries: EnquiryRecord[];
@@ -82,7 +75,6 @@ const MODULES: Array<{ key: ModuleKey; label: string; icon: typeof LayoutDashboa
   { key: 'blog', label: 'Blog & Guides', icon: BookOpen },
   { key: 'testimonials', label: 'Testimonials', icon: MessageSquareQuote },
   { key: 'customers', label: 'Customers', icon: Users },
-  { key: 'payments', label: 'Payments', icon: CreditCard },
   { key: 'notifications', label: 'Email Logs', icon: Mail },
   { key: 'content', label: 'Website Content', icon: FileText },
   { key: 'settings', label: 'Admin & Roles', icon: Settings },
@@ -141,7 +133,7 @@ export function AdminDashboardPage() {
               Administrator Portal
             </h1>
             <p className="text-sm text-[#1B2921]/75">
-              Sign in with your authorised Google account to manage bookings, safari itineraries, payments, and website content.
+              Sign in with your authorised Google account to manage bookings, safari itineraries, enquiries, and website content.
             </p>
           </div>
 
@@ -311,17 +303,11 @@ export function AdminDashboardPage() {
 
         {activeModule === 'overview' && overview && (
           <div className="space-y-8">
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
                 { label: 'Total Bookings', value: overview.metrics.totalBookings },
                 { label: 'New Enquiries', value: overview.metrics.newEnquiries },
                 { label: 'Confirmed', value: overview.metrics.confirmedBookings },
-                { label: 'Pending Payments', value: overview.metrics.pendingPayments },
-                { label: 'Paid Transactions', value: overview.metrics.completedPayments },
-                {
-                  label: 'Recorded Revenue (USD)',
-                  value: `$${overview.metrics.revenueUsd.toLocaleString()}`,
-                },
               ].map((stat) => (
                 <div
                   key={stat.label}
@@ -334,17 +320,6 @@ export function AdminDashboardPage() {
                 </div>
               ))}
             </div>
-
-            {overview.metrics.revenueUgx > 0 && (
-              <div className="bg-white rounded-xl p-4 border border-[#102D22]/10 flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#183D2E]">
-                  Recorded Revenue (UGX)
-                </span>
-                <span className="font-mono-tabular text-lg font-semibold text-[#102D22]">
-                  UGX {overview.metrics.revenueUgx.toLocaleString()}
-                </span>
-              </div>
-            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white rounded-xl p-5 border border-[#102D22]/10">
@@ -420,7 +395,6 @@ export function AdminDashboardPage() {
           <AdminTestimonialsModule getToken={getFreshToken} onCatalogUpdated={refreshCatalog} />
         )}
         {activeModule === 'customers' && <AdminCustomersModule getToken={getFreshToken} />}
-        {activeModule === 'payments' && <AdminPaymentsModule getToken={getFreshToken} />}
         {activeModule === 'notifications' && (
           <div className="bg-white rounded-xl border border-[#102D22]/10 overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">

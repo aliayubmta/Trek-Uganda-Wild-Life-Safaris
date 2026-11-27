@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, CreditCard, Lock, MessageCircle, Send } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Mail, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
 import { buildWhatsAppSafariUrl } from '../components/WhatsAppFloatingButton';
 
@@ -25,10 +25,14 @@ function getMultiplier(pref: string): number {
   return 1.0;
 }
 
+function generateLocalReference(): string {
+  const suffix = Math.random().toString(36).slice(2, 8).toUpperCase();
+  return `TUG-${new Date().getFullYear().toString().slice(-2)}${suffix}`;
+}
+
 export function BookingPage() {
-  const { packages, settings, paymentGatewayConfigured } = useCatalog();
+  const { packages, settings } = useCatalog();
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
 
   const initialSlug = searchParams.get('package') || '';
   const initialDest = searchParams.get('destination') || '';
@@ -54,13 +58,14 @@ export function BookingPage() {
   });
   const [additionalInfo, setAdditionalInfo] = useState('');
   const [currency, setCurrency] = useState<'USD' | 'UGX'>(initialCurrency);
-  const [submittingMode, setSubmittingMode] = useState<'enquiry' | 'payment' | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enquiryResult, setEnquiryResult] = useState<{
     reference: string;
     packageTitle: string;
     estimatedTotal: string;
     currency: string;
+    savedMode: 'server' | 'local';
   } | null>(null);
 
   useEffect(() => {
@@ -100,72 +105,95 @@ export function BookingPage() {
     );
   };
 
-  const submitBooking = async (bookingType: 'enquiry' | 'payment') => {
+  const handleFormSubmit = async (e: FormEvent) => {
+    e.preventDefault();
     setError(null);
-    setSubmittingMode(bookingType);
+    setSubmitting(true);
+
+    const payload = {
+      fullName,
+      email,
+      phone,
+      country,
+      packageId: selectedPackage?.id ?? null,
+      packageSlug: selectedPackage?.slug,
+      travelDate,
+      adults,
+      children,
+      accommodationPreference,
+      additionalServices,
+      specialRequests,
+      additionalInfo,
+      bookingType: 'enquiry' as const,
+      currency,
+    };
+
     try {
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName,
-          email,
-          phone,
-          country,
-          packageId: selectedPackage?.id ?? null,
-          packageSlug: selectedPackage?.slug,
-          travelDate,
-          adults,
-          children,
-          accommodationPreference,
-          additionalServices,
-          specialRequests,
-          additionalInfo,
-          bookingType,
-          currency,
-        }),
+        body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Unable to save booking request.');
-      }
+      const contentType = res.headers.get('content-type') || '';
 
-      if (bookingType === 'enquiry') {
+      if (res.ok && contentType.includes('application/json')) {
+        const data = await res.json();
         setEnquiryResult({
           reference: data.reference,
           packageTitle: data.packageTitle,
           estimatedTotal: data.estimatedTotal,
           currency: data.currency,
+          savedMode: 'server',
         });
         return;
       }
 
-      // Online payment flow -> generate server-side payment session
-      const payRes = await fetch('/api/payments/initiate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookingId: data.bookingId }),
+      if (res.status === 400 && contentType.includes('application/json')) {
+        const errData = await res.json();
+        throw new Error(errData.error || 'Please complete all required booking fields.');
+      }
+
+      // Static host (e.g. GitHub Pages) fallback when backend API is unavailable
+      const localRef = generateLocalReference();
+      const packageTitle = selectedPackage?.title || 'Custom Uganda Safari';
+      try {
+        const existing = JSON.parse(localStorage.getItem('trek_uganda_bookings') || '[]');
+        existing.unshift({
+          ...payload,
+          reference: localRef,
+          packageTitle,
+          estimatedTotal: String(estimatedTotal),
+          createdAt: new Date().toISOString(),
+        });
+        localStorage.setItem('trek_uganda_bookings', JSON.stringify(existing.slice(0, 20)));
+      } catch {
+        // Ignore storage quota errors
+      }
+      setEnquiryResult({
+        reference: localRef,
+        packageTitle,
+        estimatedTotal: String(estimatedTotal),
+        currency,
+        savedMode: 'local',
       });
-      const payData = await payRes.json();
-      if (!payRes.ok) {
-        throw new Error(payData.error || 'Unable to initiate payment checkout.');
-      }
-
-      if (payData.mode === 'sandbox_test') {
-        navigate(payData.checkoutUrl);
-      } else {
-        window.location.href = payData.checkoutUrl;
-      }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to process booking.');
+      if (err instanceof TypeError) {
+        // Network failure fallback on static hosts
+        const localRef = generateLocalReference();
+        const packageTitle = selectedPackage?.title || 'Custom Uganda Safari';
+        setEnquiryResult({
+          reference: localRef,
+          packageTitle,
+          estimatedTotal: String(estimatedTotal),
+          currency,
+          savedMode: 'local',
+        });
+      } else {
+        setError(err instanceof Error ? err.message : 'Unable to process booking enquiry.');
+      }
     } finally {
-      setSubmittingMode(null);
+      setSubmitting(false);
     }
-  };
-
-  const handleFormSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    void submitBooking('enquiry');
   };
 
   const whatsappUrl = buildWhatsAppSafariUrl({
@@ -173,8 +201,37 @@ export function BookingPage() {
     packageName: selectedPackage?.title || 'Custom Uganda Safari',
     travelDate: travelDate || 'Flexible',
     travellers: `${adults} adult(s), ${children} child(ren)`,
-    enquiry: specialRequests || 'Please assist with booking this safari.',
+    enquiry: [
+      fullName ? `Name: ${fullName}` : '',
+      country ? `Country: ${country}` : '',
+      accommodationPreference ? `Stay tier: ${accommodationPreference}` : '',
+      specialRequests || 'Please assist with planning this safari.',
+    ]
+      .filter(Boolean)
+      .join(' | '),
   });
+
+  const emailSubject = encodeURIComponent(
+    `Safari Booking Enquiry (${enquiryResult?.reference || selectedPackage?.title || 'Uganda Safari'})`
+  );
+  const emailBody = encodeURIComponent(
+    [
+      `Reference: ${enquiryResult?.reference || 'New Enquiry'}`,
+      `Name: ${fullName}`,
+      `Email: ${email}`,
+      `Phone: ${phone}`,
+      `Country: ${country}`,
+      `Package: ${selectedPackage?.title || 'Custom Uganda Safari'}`,
+      `Travel Date: ${travelDate}`,
+      `Travellers: ${adults} adult(s), ${children} child(ren)`,
+      `Accommodation: ${accommodationPreference}`,
+      additionalServices.length ? `Add-ons: ${additionalServices.join(', ')}` : '',
+      specialRequests ? `Requests: ${specialRequests}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n')
+  );
+  const mailtoUrl = `mailto:${settings.contact_email || 'enquiries@trekugandasafaris.example'}?subject=${emailSubject}&body=${emailBody}`;
 
   if (enquiryResult) {
     return (
@@ -185,10 +242,13 @@ export function BookingPage() {
             Booking Reference: {enquiryResult.reference}
           </p>
           <h1 className="font-display text-3xl font-semibold text-[#102D22]">
-            Safari Enquiry Confirmed
+            Safari Enquiry Prepared
           </h1>
           <p className="text-sm text-[#1B2921]/80 leading-relaxed">
-            Thank you. Your enquiry for <strong>{enquiryResult.packageTitle}</strong> has been saved and our team has been notified.
+            Thank you. Your enquiry for <strong>{enquiryResult.packageTitle}</strong> is ready
+            {enquiryResult.savedMode === 'server'
+              ? ' and has been logged with our safari desk.'
+              : '. Send your reference directly to our team on WhatsApp or Email for immediate permit and lodge confirmation.'}
             {Number(enquiryResult.estimatedTotal) > 0 && (
               <>
                 {' '}Indicative estimate:{' '}
@@ -207,7 +267,14 @@ export function BookingPage() {
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-[#102D22] text-[#F5F2E9] text-sm font-semibold"
             >
               <MessageCircle className="w-4 h-4 text-[#D6A84E]" />
-              Continue on WhatsApp
+              Send on WhatsApp
+            </a>
+            <a
+              href={mailtoUrl}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-[#D6A84E] text-[#102D22] text-sm font-semibold"
+            >
+              <Mail className="w-4 h-4" />
+              Send via Email
             </a>
             <Link
               to="/safaris"
@@ -232,7 +299,7 @@ export function BookingPage() {
             Plan &amp; Book Your Uganda Safari
           </h1>
           <p className="mt-3 text-base text-[#1B2921]/80">
-            Submit a no-obligation safari enquiry, proceed to online checkout in USD or UGX, or send your trip plan straight to our team on WhatsApp.
+            Submit a no-obligation safari enquiry in USD or UGX, or send your trip plan straight to our team on WhatsApp for personalised permit and lodge confirmation.
           </p>
         </div>
 
@@ -462,7 +529,7 @@ export function BookingPage() {
             </div>
           </div>
 
-          {/* Booking Estimate & Checkout Options */}
+          {/* Booking Estimate & Enquiry Options */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 bg-white rounded-xl p-6 sm:p-7 border border-[#102D22]/15 shadow-sm space-y-6">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-[#183D2E]">
@@ -507,55 +574,35 @@ export function BookingPage() {
                 </p>
               )}
               <p className="mt-1.5 text-[11px] text-[#1B2921]/65">
-                Server-calculated indicative estimate. Final pricing is verified against official UWA permit dates.
+                Indicative estimate only. Final pricing is confirmed directly by our team based on UWA permit dates and lodge availability.
               </p>
             </div>
 
             <div className="space-y-3 pt-4 border-t border-[#102D22]/10">
               <button
                 type="submit"
-                disabled={submittingMode !== null}
+                disabled={submitting}
                 className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded bg-[#102D22] text-[#F5F2E9] text-sm font-semibold hover:bg-[#183D2E] transition-colors disabled:opacity-60"
               >
                 <Send className="w-4 h-4 text-[#D6A84E]" />
-                {submittingMode === 'enquiry' ? 'Submitting Enquiry...' : 'Submit Booking Enquiry'}
+                {submitting ? 'Submitting Enquiry...' : 'Submit Booking Enquiry'}
               </button>
-
-              {estimatedTotal > 0 && (
-                <button
-                  type="button"
-                  disabled={submittingMode !== null}
-                  onClick={() => {
-                    const form = document.querySelector('form');
-                    if (form && !form.reportValidity()) return;
-                    void submitBooking('payment');
-                  }}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded bg-[#D6A84E] text-[#102D22] text-sm font-semibold hover:bg-[#e1b763] transition-colors disabled:opacity-60"
-                >
-                  <CreditCard className="w-4 h-4" />
-                  {submittingMode === 'payment'
-                    ? 'Preparing Checkout...'
-                    : 'Proceed to Online Payment'}
-                </button>
-              )}
 
               <a
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded border border-[#102D22]/25 text-[#102D22] text-sm font-semibold hover:border-[#102D22] transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded bg-[#D6A84E] text-[#102D22] text-sm font-semibold hover:bg-[#e1b763] transition-colors"
               >
-                <MessageCircle className="w-4 h-4 text-[#183D2E]" />
+                <MessageCircle className="w-4 h-4" />
                 Book Through WhatsApp
               </a>
             </div>
 
             <div className="flex items-start gap-2 text-[11px] text-[#1B2921]/70 pt-2">
-              <Lock className="w-3.5 h-3.5 text-[#183D2E] shrink-0 mt-0.5" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#183D2E] shrink-0 mt-0.5" />
               <span>
-                {paymentGatewayConfigured
-                  ? 'Flutterwave hosted checkout (Visa, Mastercard & Mobile Money) with server-side verification.'
-                  : 'Online payment runs in Flutterwave Sandbox Test Mode until live merchant keys are added.'}
+                Zero upfront payment required online. Our safari specialists confirm availability and share formal booking arrangements directly.
               </span>
             </div>
           </aside>

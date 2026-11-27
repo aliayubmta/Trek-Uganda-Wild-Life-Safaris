@@ -21,7 +21,6 @@ import {
   itineraries,
   itineraryDays,
   notifications,
-  payments,
   safariPackages,
   siteSettings,
   testimonials,
@@ -36,12 +35,6 @@ import {
   type AuthRequest,
 } from './src/server/auth.ts';
 import { notifyBookingConfirmed, notifyNewBookingOrEnquiry } from './src/server/notifications.ts';
-import {
-  initiateFlutterwavePayment,
-  isFlutterwaveConfigured,
-  verifyFlutterwaveTransaction,
-  verifyWebhookSignature,
-} from './src/server/payments.ts';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -178,7 +171,6 @@ app.get('/api/public/bootstrap', async (_req, res) => {
       gallery: galleryRows,
       blogPosts: blogRows,
       testimonials: testimonialRows,
-      paymentGatewayConfigured: isFlutterwaveConfigured(),
     });
   } catch (error) {
     console.error('Public bootstrap failed:', error);
@@ -295,7 +287,7 @@ app.get('/api/blog/:slug', async (req, res) => {
 });
 
 // ============================================================================
-// BOOKINGS, ENQUIRIES & PAYMENT APIs
+// BOOKINGS & ENQUIRY APIs
 // ============================================================================
 
 const createBookingSchema = z.object({
@@ -312,7 +304,7 @@ const createBookingSchema = z.object({
   additionalServices: z.array(z.string().trim().max(80)).max(12).default([]),
   specialRequests: z.string().trim().max(2000).optional().default(''),
   additionalInfo: z.string().trim().max(2000).optional().default(''),
-  bookingType: z.enum(['enquiry', 'payment']),
+  bookingType: z.literal('enquiry').optional().default('enquiry'),
   currency: z.enum(['USD', 'UGX']).default('USD'),
 });
 
@@ -372,13 +364,6 @@ app.post('/api/bookings', publicFormLimiter, async (req, res) => {
       }
     }
 
-    if (input.bookingType === 'payment' && estimatedTotal <= 0) {
-      res.status(400).json({
-        error: 'Custom Quote packages must be submitted as an Enquiry first so our team can confirm final pricing.',
-      });
-      return;
-    }
-
     // Upsert/create customer record
     const existingCustomers = await db
       .select()
@@ -412,7 +397,7 @@ app.post('/api/bookings', publicFormLimiter, async (req, res) => {
     }
 
     const reference = generateBookingReference();
-    const initialStatus = input.bookingType === 'payment' ? 'pending_payment' : 'new_enquiry';
+    const initialStatus = 'new_enquiry';
 
     const [createdBooking] = await db
       .insert(bookings)
@@ -421,7 +406,7 @@ app.post('/api/bookings', publicFormLimiter, async (req, res) => {
         packageId: pkg?.id ?? null,
         packageTitleSnapshot,
         customerId,
-        bookingType: input.bookingType,
+        bookingType: 'enquiry',
         status: initialStatus,
         travelDate: input.travelDate,
         adults: input.adults,
@@ -524,130 +509,6 @@ app.post('/api/enquiries', publicFormLimiter, async (req, res) => {
 });
 
 // ============================================================================
-// PAYMENTS & WEBHOOKS (Flutterwave Server-Side Only)
-// ============================================================================
-
-const initiatePaymentSchema = z.object({
-  bookingId: z.string().uuid(),
-});
-
-app.post('/api/payments/initiate', publicFormLimiter, async (req, res) => {
-  try {
-    const parsed = initiatePaymentSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid booking reference.' });
-      return;
-    }
-    const result = await initiateFlutterwavePayment({
-      bookingId: parsed.data.bookingId,
-      appUrl: getAppUrl(req),
-    });
-    res.json(result);
-  } catch (error: unknown) {
-    console.error('Payment initiation error:', error);
-    const msg = error instanceof Error ? error.message : 'Unable to initiate payment.';
-    res.status(400).json({ error: msg });
-  }
-});
-
-const verifyPaymentSchema = z.object({
-  txRef: z.string().trim().min(4).max(120),
-  transactionId: z.string().trim().optional(),
-  sandboxOutcome: z.enum(['successful', 'failed']).optional(),
-  sandboxMethod: z.string().trim().max(80).optional(),
-});
-
-app.post('/api/payments/verify', publicFormLimiter, async (req, res) => {
-  try {
-    const parsed = verifyPaymentSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid payment verification parameters.' });
-      return;
-    }
-
-    const result = await verifyFlutterwaveTransaction(parsed.data);
-    res.json({
-      verified: result.verified,
-      status: result.status,
-      mode: result.mode,
-      txRef: result.payment.txRef,
-      amount: result.payment.amount,
-      currency: result.payment.currency,
-      paymentMethod: result.payment.paymentMethod,
-      bookingReference: result.booking.reference,
-      bookingStatus: result.booking.status,
-      packageTitle: result.booking.packageTitleSnapshot,
-      travelDate: result.booking.travelDate,
-    });
-  } catch (error: unknown) {
-    console.error('Payment verification error:', error);
-    const msg = error instanceof Error ? error.message : 'Unable to verify transaction.';
-    res.status(400).json({ error: msg });
-  }
-});
-
-app.get('/api/payments/status/:txRef', async (req, res) => {
-  try {
-    const paymentRows = await db
-      .select()
-      .from(payments)
-      .where(eq(payments.txRef, req.params.txRef))
-      .limit(1);
-
-    if (paymentRows.length === 0) {
-      res.status(404).json({ error: 'Payment reference not found.' });
-      return;
-    }
-
-    const payment = paymentRows[0];
-    const bookingRows = await db
-      .select()
-      .from(bookings)
-      .where(eq(bookings.id, payment.bookingId))
-      .limit(1);
-    const booking = bookingRows[0];
-
-    res.json({
-      txRef: payment.txRef,
-      status: payment.status,
-      amount: payment.amount,
-      currency: payment.currency,
-      paymentMethod: payment.paymentMethod,
-      bookingReference: booking?.reference || '',
-      bookingStatus: booking?.status || '',
-      packageTitle: booking?.packageTitleSnapshot || '',
-      travelDate: booking?.travelDate || '',
-      gatewayConfigured: isFlutterwaveConfigured(),
-    });
-  } catch (error) {
-    console.error('Payment status lookup failed:', error);
-    res.status(500).json({ error: 'Unable to check payment status.' });
-  }
-});
-
-app.post('/api/webhooks/flutterwave', async (req, res) => {
-  const sig = req.headers['verif-hash'] as string | undefined;
-  if (!verifyWebhookSignature(sig)) {
-    res.status(401).json({ error: 'Invalid webhook signature.' });
-    return;
-  }
-
-  try {
-    const payload = req.body as { data?: { tx_ref?: string; id?: number | string } };
-    const txRef = payload?.data?.tx_ref;
-    const txId = payload?.data?.id ? String(payload.data.id) : undefined;
-
-    if (txRef) {
-      await verifyFlutterwaveTransaction({ txRef, transactionId: txId });
-    }
-    res.status(200).json({ received: true });
-  } catch (error) {
-    console.error('Webhook handling failed:', error);
-    res.status(500).json({ error: 'Webhook processing error.' });
-  }
-});
-
-// ============================================================================
 // ADMIN AUTHENTICATION & BOOTSTRAP
 // ============================================================================
 
@@ -711,9 +572,8 @@ app.post('/api/admin/bootstrap', requireAuth, async (req: AuthRequest, res) => {
 app.get('/api/admin/overview', requireAuth, requireAdmin, async (_req: AuthRequest, res) => {
   try {
     await ensureSeeded();
-    const [allBookings, allPayments, allEnquiries] = await Promise.all([
+    const [allBookings, allEnquiries] = await Promise.all([
       db.select().from(bookings).orderBy(desc(bookings.createdAt)),
-      db.select().from(payments).orderBy(desc(payments.createdAt)),
       db.select().from(enquiries).orderBy(desc(enquiries.createdAt)),
     ]);
 
@@ -722,25 +582,12 @@ app.get('/api/admin/overview', requireAuth, requireAdmin, async (_req: AuthReque
       allBookings.filter((b) => b.status === 'new_enquiry').length +
       allEnquiries.filter((e) => e.status === 'new').length;
     const confirmedBookings = allBookings.filter((b) => b.status === 'confirmed' || b.status === 'completed').length;
-    const pendingPayments = allPayments.filter((p) => p.status === 'pending').length;
-    const completedPayments = allPayments.filter((p) => p.status === 'successful').length;
-
-    const revenueUsd = allPayments
-      .filter((p) => p.status === 'successful' && p.currency === 'USD')
-      .reduce((sum, p) => sum + Number(p.amount), 0);
-    const revenueUgx = allPayments
-      .filter((p) => p.status === 'successful' && p.currency === 'UGX')
-      .reduce((sum, p) => sum + Number(p.amount), 0);
 
     res.json({
       metrics: {
         totalBookings,
         newEnquiries,
         confirmedBookings,
-        pendingPayments,
-        completedPayments,
-        revenueUsd,
-        revenueUgx,
       },
       recentBookings: allBookings.slice(0, 6),
       recentEnquiries: allEnquiries.slice(0, 6),
@@ -800,7 +647,7 @@ app.patch(
   async (req: AuthRequest, res) => {
     try {
       const schema = z.object({
-        status: z.enum(['new_enquiry', 'pending_payment', 'confirmed', 'completed', 'cancelled']).optional(),
+        status: z.enum(['new_enquiry', 'confirmed', 'completed', 'cancelled']).optional(),
         internalNotes: z.string().max(4000).optional(),
         estimatedTotal: z.number().min(0).optional(),
       });
@@ -1458,48 +1305,7 @@ app.get(
   }
 );
 
-// MODULE 8: PAYMENT & ENQUIRY & NOTIFICATION MANAGEMENT
-app.get(
-  '/api/admin/payments',
-  requireAuth,
-  requireAdmin,
-  requireRole(['super_admin', 'admin', 'operations']),
-  async (_req, res) => {
-    const rows = await db
-      .select({
-        payment: payments,
-        booking: bookings,
-        customer: customers,
-      })
-      .from(payments)
-      .innerJoin(bookings, eq(payments.bookingId, bookings.id))
-      .innerJoin(customers, eq(bookings.customerId, customers.id))
-      .orderBy(desc(payments.createdAt));
-    res.json({ payments: rows });
-  }
-);
-
-app.patch(
-  '/api/admin/payments/:id',
-  requireAuth,
-  requireAdmin,
-  requireRole(['super_admin', 'admin']),
-  async (req, res) => {
-    const schema = z.object({ status: z.enum(['pending', 'successful', 'failed', 'refunded']) });
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid payment status.' });
-      return;
-    }
-    const [updated] = await db
-      .update(payments)
-      .set({ status: parsed.data.status })
-      .where(eq(payments.id, req.params.id))
-      .returning();
-    res.json({ payment: updated });
-  }
-);
-
+// MODULE 8: ENQUIRY & NOTIFICATION MANAGEMENT
 app.get('/api/admin/enquiries', requireAuth, requireAdmin, async (_req, res) => {
   const rows = await db.select().from(enquiries).orderBy(desc(enquiries.createdAt));
   res.json({ enquiries: rows });

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trek Uganda Wildlife Safaris</title>
+    <script>
+      (function () {
+        var loc = window.location;
+        var host = loc.hostname || '';
+        var isGithubIo = host.endsWith('.github.io');
+        var rawPath = loc.pathname || '/';
+        var parts = rawPath.split('/').filter(Boolean);
+        var base = isGithubIo && parts.length > 0 ? '/' + parts[0] + '/' : '/';
+        var routeParts = isGithubIo && parts.length > 1 ? parts.slice(1) : isGithubIo ? [] : parts;
+        var cleanRoute = routeParts.join('/').replace(/^\/+/, '');
+        var target = base + '#/' + cleanRoute;
+        loc.replace(target);
+      })();
+    </script>
+  </head>
+  <body style="font-family: sans-serif; background: #F5F2E9; color: #102D22; padding: 2rem; text-align: center;">
+    <p>Redirecting to Trek Uganda Wildlife Safaris...</p>
+    <p><a href="./" style="color: #102D22; font-weight: bold;">Return Home</a></p>
+  </body>
+</html>

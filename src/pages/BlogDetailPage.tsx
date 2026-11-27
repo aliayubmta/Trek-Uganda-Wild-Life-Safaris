@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { BlogPost } from '../types/safari';
 import { ResilientImage } from '../components/ResilientImage';
+import { STATIC_BLOG_POSTS } from '../data/staticCatalog';
 
 export function BlogDetailPage() {
   const { slug } = useParams();
@@ -11,11 +12,25 @@ export function BlogDetailPage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const staticPost = STATIC_BLOG_POSTS.find((p) => p.slug === (slug || '')) || null;
+    if (staticPost) {
+      setPost(staticPost);
+      if (staticPost.seoTitle) document.title = staticPost.seoTitle;
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
     fetch(`/api/blog/${encodeURIComponent(slug || '')}`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Not found'))))
+      .then((res) => {
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          return Promise.reject(new Error('Static fallback'));
+        }
+        return res.json();
+      })
       .then((data) => {
-        if (active) {
+        if (active && data.post) {
           setPost(data.post);
           if (data.post?.seoTitle) {
             document.title = data.post.seoTitle;
@@ -23,7 +38,7 @@ export function BlogDetailPage() {
         }
       })
       .catch(() => {
-        if (active) setPost(null);
+        if (active && !staticPost) setPost(null);
       })
       .finally(() => {
         if (active) setLoading(false);

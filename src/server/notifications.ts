@@ -76,17 +76,14 @@ export async function notifyNewBookingOrEnquiry(params: {
   packageTitle: string;
   travelDate: string;
   travellersText: string;
-  bookingType: 'enquiry' | 'payment';
+  bookingType?: 'enquiry';
   currency: string;
   estimatedTotal: string;
 }) {
   const adminEmail =
     process.env.ADMIN_NOTIFICATION_EMAIL?.trim() || (await getSetting('contact_email')) || 'admin@trekugandasafaris.example';
 
-  const customerSubject =
-    params.bookingType === 'enquiry'
-      ? `Safari Enquiry Received (${params.reference}) – Trek Uganda Wildlife Safaris`
-      : `Safari Booking Initiated (${params.reference}) – Trek Uganda Wildlife Safaris`;
+  const customerSubject = `Safari Enquiry Received (${params.reference}) – Trek Uganda Wildlife Safaris`;
 
   const customerText = [
     `Dear ${params.customerName},`,
@@ -108,7 +105,7 @@ export async function notifyNewBookingOrEnquiry(params: {
     html: `<div style="font-family:sans-serif;color:#1B2921;line-height:1.6;">
       <h2 style="color:#102D22;">Trek Uganda Wildlife Safaris</h2>
       <p>Dear ${escapeHtml(params.customerName)},</p>
-      <p>Thank you for reaching out to us. We have recorded your ${params.bookingType === 'enquiry' ? 'safari enquiry' : 'booking request'}.</p>
+      <p>Thank you for reaching out to us. We have recorded your safari enquiry.</p>
       <ul>
         <li><strong>Reference:</strong> ${escapeHtml(params.reference)}</li>
         <li><strong>Package:</strong> ${escapeHtml(params.packageTitle)}</li>
@@ -124,9 +121,9 @@ export async function notifyNewBookingOrEnquiry(params: {
 
   await sendTransactionalNotification({
     to: adminEmail,
-    subject: `New Safari ${params.bookingType === 'enquiry' ? 'Enquiry' : 'Booking'}: ${params.reference}`,
+    subject: `New Safari Enquiry: ${params.reference}`,
     text: `Customer: ${params.customerName} (${params.customerEmail}, ${params.customerPhone}) | Package: ${params.packageTitle} | Date: ${params.travelDate} | Total: ${params.currency} ${params.estimatedTotal}`,
-    html: `<p><strong>New ${params.bookingType === 'enquiry' ? 'Enquiry' : 'Online Booking'} (${escapeHtml(params.reference)})</strong></p>
+    html: `<p><strong>New Safari Enquiry (${escapeHtml(params.reference)})</strong></p>
       <p>Guest: ${escapeHtml(params.customerName)} (${escapeHtml(params.customerEmail)} / ${escapeHtml(params.customerPhone)})</p>
       <p>Package: ${escapeHtml(params.packageTitle)} on ${escapeHtml(params.travelDate)} (${escapeHtml(params.travellersText)})</p>`,
     channel: 'admin_alert',
@@ -142,7 +139,6 @@ export async function notifyBookingConfirmed(params: {
   travelDate: string;
   currency: string;
   amount: string;
-  paymentRef?: string;
 }) {
   const subject = `Booking Confirmed (${params.reference}) – Trek Uganda Wildlife Safaris`;
   const text = [
@@ -151,9 +147,7 @@ export async function notifyBookingConfirmed(params: {
     `Your safari booking (${params.reference}) is now CONFIRMED.`,
     `Package: ${params.packageTitle}`,
     `Travel Date: ${params.travelDate}`,
-    params.paymentRef
-      ? `Verified Payment: ${params.currency} ${params.amount} (Ref: ${params.paymentRef})`
-      : `Agreed Estimate: ${params.currency} ${params.amount}`,
+    `Agreed Estimate: ${params.currency} ${params.amount}`,
     '',
     `We look forward to welcoming you to Uganda. Questions? WhatsApp +256 779 026325.`,
   ].join('\n');
@@ -170,9 +164,8 @@ export async function notifyBookingConfirmed(params: {
         <li><strong>Package:</strong> ${escapeHtml(params.packageTitle)}</li>
         <li><strong>Travel Date:</strong> ${escapeHtml(params.travelDate)}</li>
         <li><strong>Total:</strong> ${escapeHtml(params.currency)} ${escapeHtml(params.amount)}</li>
-        ${params.paymentRef ? `<li><strong>Payment Reference:</strong> ${escapeHtml(params.paymentRef)}</li>` : ''}
       </ul>
-      <p>Our Kampala & field logistics team is at your service on WhatsApp: <strong>+256 779 026325</strong>.</p>
+      <p>Our Kampala &amp; field logistics team is at your service on WhatsApp: <strong>+256 779 026325</strong>.</p>
     </div>`,
     channel: 'email',
     relatedBookingRef: params.reference,

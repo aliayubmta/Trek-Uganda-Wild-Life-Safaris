@@ -15,7 +15,6 @@ interface AdminBookingsModuleProps {
 const STATUS_OPTIONS = [
   { value: '', label: 'All Statuses' },
   { value: 'new_enquiry', label: 'New Enquiry' },
-  { value: 'pending_payment', label: 'Pending Payment' },
   { value: 'confirmed', label: 'Confirmed' },
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },

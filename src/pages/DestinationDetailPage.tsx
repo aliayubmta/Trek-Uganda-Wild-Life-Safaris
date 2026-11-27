@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Calendar, MapPin } from 'lucide-react';
 import type { Destination, SafariPackage } from '../types/safari';
 import { ResilientImage } from '../components/ResilientImage';
 import { PackageCard } from '../components/PackageCard';
+import { getStaticDestinationDetail } from '../data/staticCatalog';
 
 export function DestinationDetailPage() {
   const { slug } = useParams();
@@ -13,16 +14,30 @@ export function DestinationDetailPage() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const staticDetail = getStaticDestinationDetail(slug || '');
+    if (staticDetail) {
+      setDestination(staticDetail.destination);
+      setRelatedPackages(staticDetail.relatedPackages);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
     fetch(`/api/destinations/${encodeURIComponent(slug || '')}`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Not found'))))
+      .then((res) => {
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          return Promise.reject(new Error('Static fallback'));
+        }
+        return res.json();
+      })
       .then((data) => {
         if (!active) return;
         setDestination(data.destination);
         setRelatedPackages(data.relatedPackages || []);
       })
       .catch(() => {
-        if (active) setDestination(null);
+        if (active && !staticDetail) setDestination(null);
       })
       .finally(() => {
         if (active) setLoading(false);

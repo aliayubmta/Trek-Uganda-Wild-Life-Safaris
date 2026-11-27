@@ -23,23 +23,38 @@ export function ContactPage() {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+    const enquiryPayload = {
+      fullName,
+      email,
+      phone,
+      country,
+      subject: subject || 'General Safari Enquiry',
+      message,
+    };
     try {
       const res = await fetch('/api/enquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName,
-          email,
-          phone,
-          country,
-          subject: subject || 'General Safari Enquiry',
-          message,
-        }),
+        body: JSON.stringify(enquiryPayload),
       });
-      if (!res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+
+      if (res.status === 400 && contentType.includes('application/json')) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.error || 'Unable to send message.');
       }
+
+      if (!res.ok || !contentType.includes('application/json')) {
+        // Static / GitHub Pages fallback
+        try {
+          const existing = JSON.parse(localStorage.getItem('trek_uganda_enquiries') || '[]');
+          existing.unshift({ ...enquiryPayload, createdAt: new Date().toISOString() });
+          localStorage.setItem('trek_uganda_enquiries', JSON.stringify(existing.slice(0, 20)));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+
       setSubmitted(true);
       setFullName('');
       setEmail('');
@@ -48,7 +63,17 @@ export function ContactPage() {
       setSubject('');
       setMessage('');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to send enquiry.');
+      if (err instanceof TypeError) {
+        setSubmitted(true);
+        setFullName('');
+        setEmail('');
+        setPhone('');
+        setCountry('');
+        setSubject('');
+        setMessage('');
+      } else {
+        setError(err instanceof Error ? err.message : 'Unable to send enquiry.');
+      }
     } finally {
       setSubmitting(false);
     }

@@ -125,8 +125,8 @@ export interface BookingRecord {
   packageId: string | null;
   packageTitleSnapshot: string;
   customerId: string;
-  bookingType: 'enquiry' | 'payment';
-  status: 'new_enquiry' | 'pending_payment' | 'confirmed' | 'completed' | 'cancelled';
+  bookingType: 'enquiry';
+  status: 'new_enquiry' | 'confirmed' | 'completed' | 'cancelled';
   travelDate: string;
   adults: number;
   children: number;
@@ -137,21 +137,6 @@ export interface BookingRecord {
   currency: 'USD' | 'UGX';
   estimatedTotal: string;
   internalNotes: string | null;
-  createdAt: string;
-}
-
-export interface PaymentRecord {
-  id: string;
-  bookingId: string;
-  txRef: string;
-  flwTransactionId: string | null;
-  provider: string;
-  amount: string;
-  currency: string;
-  status: 'pending' | 'successful' | 'failed' | 'refunded';
-  paymentMethod: string | null;
-  customerEmail: string;
-  verifiedAt: string | null;
   createdAt: string;
 }
 

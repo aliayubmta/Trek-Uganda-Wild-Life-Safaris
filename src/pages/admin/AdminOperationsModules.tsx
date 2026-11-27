@@ -4,7 +4,6 @@ import type {
   AdminUserRecord,
   BookingRecord,
   CustomerRecord,
-  PaymentRecord,
 } from '../../types/safari';
 
 interface Props {
@@ -52,82 +51,6 @@ export function AdminCustomersModule({ getToken }: Props) {
                 <td className="py-3 px-4">{c.country}</td>
                 <td className="py-3 px-4 text-right font-mono-tabular font-semibold">
                   {c.bookings?.length || 0}
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-export function AdminPaymentsModule({ getToken }: Props) {
-  const [rows, setRows] = useState<Array<{ payment: PaymentRecord; booking: BookingRecord; customer: CustomerRecord }>>([]);
-
-  const load = useCallback(async () => {
-    const token = await getToken();
-    if (!token) return;
-    const res = await fetch('/api/admin/payments', { headers: { Authorization: `Bearer ${token}` } });
-    if (res.ok) setRows((await res.json()).payments || []);
-  }, [getToken]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const updateStatus = async (id: string, status: string) => {
-    const token = await getToken();
-    if (!token) return;
-    await fetch(`/api/admin/payments/${id}`, {
-      method: 'PATCH',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
-    });
-    await load();
-  };
-
-  return (
-    <div className="bg-white rounded-xl border border-[#102D22]/10 overflow-x-auto">
-      <table className="w-full text-left border-collapse text-xs">
-        <thead>
-          <tr className="border-b border-[#102D22]/10 text-[#183D2E] bg-[#F5F2E9]/50">
-            <th className="py-3 px-4 font-semibold">Payment Ref</th>
-            <th className="py-3 px-4 font-semibold">Booking</th>
-            <th className="py-3 px-4 font-semibold">Guest</th>
-            <th className="py-3 px-4 font-semibold">Provider / Method</th>
-            <th className="py-3 px-4 font-semibold text-right">Amount</th>
-            <th className="py-3 px-4 font-semibold">Status</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[#102D22]/10">
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={6} className="py-8 text-center text-[#1B2921]/60">
-                No payment transactions recorded yet.
-              </td>
-            </tr>
-          ) : (
-            rows.map(({ payment, booking, customer }) => (
-              <tr key={payment.id}>
-                <td className="py-3 px-4 font-mono-tabular font-semibold text-[#102D22]">{payment.txRef}</td>
-                <td className="py-3 px-4 font-mono-tabular">{booking.reference}</td>
-                <td className="py-3 px-4">{customer.fullName}</td>
-                <td className="py-3 px-4">{payment.paymentMethod || payment.provider}</td>
-                <td className="py-3 px-4 text-right font-mono-tabular font-semibold">
-                  {payment.currency} {Number(payment.amount).toLocaleString()}
-                </td>
-                <td className="py-3 px-4">
-                  <select
-                    value={payment.status}
-                    onChange={(e) => updateStatus(payment.id, e.target.value)}
-                    className="px-2 py-1 text-xs bg-[#F5F2E9] border border-[#102D22]/15 rounded"
-                  >
-                    <option value="pending">Pending</option>
-                    <option value="successful">Successful</option>
-                    <option value="failed">Failed</option>
-                    <option value="refunded">Refunded</option>
-                  </select>
                 </td>
               </tr>
             ))
@@ -282,7 +205,7 @@ export function AdminSettingsRbacModule({ getToken }: Props) {
           <select value={role} onChange={(e) => setRole(e.target.value as typeof role)} className="px-3 py-2 text-xs bg-[#F5F2E9] border border-[#102D22]/15 rounded-lg">
             <option value="super_admin">Super Admin (Full Control)</option>
             <option value="admin">Admin</option>
-            <option value="operations">Operations (Bookings &amp; Payments)</option>
+            <option value="operations">Operations (Bookings &amp; Enquiries)</option>
             <option value="editor">Editor (Content &amp; Packages)</option>
           </select>
         </div>

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { BrowserRouter, HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CatalogProvider } from './context/CatalogContext';
 import { Navbar } from './components/Navbar';
@@ -17,7 +17,6 @@ import { BlogPage } from './pages/BlogPage';
 import { BlogDetailPage } from './pages/BlogDetailPage';
 import { ContactPage } from './pages/ContactPage';
 import { BookingPage } from './pages/BookingPage';
-import { PaymentVerifyPage } from './pages/PaymentVerifyPage';
 import { PrivacyPolicyPage, TermsPage } from './pages/LegalPages';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 
@@ -27,6 +26,19 @@ function ScrollToTop() {
     window.scrollTo(0, 0);
   }, [pathname]);
   return null;
+}
+
+function AppRouter({ children }: { children: ReactNode }) {
+  const useHashRouting =
+    typeof window !== 'undefined' &&
+    (window.location.hostname.endsWith('github.io') ||
+      window.location.protocol === 'file:' ||
+      import.meta.env.BASE_URL === './');
+
+  if (useHashRouting) {
+    return <HashRouter>{children}</HashRouter>;
+  }
+  return <BrowserRouter>{children}</BrowserRouter>;
 }
 
 function AppShell({ gmpQuotaExceeded }: { gmpQuotaExceeded: boolean }) {
@@ -67,10 +79,10 @@ function AppShell({ gmpQuotaExceeded }: { gmpQuotaExceeded: boolean }) {
           <Route path="/blog/:slug" element={<BlogDetailPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/book" element={<BookingPage />} />
-          <Route path="/payment/verify" element={<PaymentVerifyPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/admin" element={<AdminDashboardPage />} />
+          <Route path="*" element={<HomePage />} />
         </Routes>
       </main>
       {!isAdminRoute && <Footer />}
@@ -91,12 +103,12 @@ export default function App() {
   }, []);
 
   return (
-    <BrowserRouter>
+    <AppRouter>
       <AuthProvider>
         <CatalogProvider>
           <AppShell gmpQuotaExceeded={gmpQuotaExceeded} />
         </CatalogProvider>
       </AuthProvider>
-    </BrowserRouter>
+    </AppRouter>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { resolveAssetUrl } from '../lib/assetUrl';
 
 export const OFFICIAL_LOGO_URL =
   '/assets/aistudio/WhatsApp_Image_2026-11-27_at_08.56.00_ae1be884.jpeg';
@@ -12,8 +13,9 @@ interface BrandLogoProps {
 export function BrandLogo({ logoUrl, light = false, size = 'md' }: BrandLogoProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
-  const effectiveUrl =
-    logoUrl && logoUrl.trim().length > 0 ? logoUrl.trim() : OFFICIAL_LOGO_URL;
+  const effectiveUrl = resolveAssetUrl(
+    logoUrl && logoUrl.trim().length > 0 ? logoUrl.trim() : OFFICIAL_LOGO_URL
+  );
 
   const imgSizeClass =
     size === 'lg'

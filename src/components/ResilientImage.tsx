@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Compass } from 'lucide-react';
+import { resolveAssetUrl } from '../lib/assetUrl';
 
 interface ResilientImageProps {
   src: string;
@@ -17,8 +18,9 @@ export function ResilientImage({
   loading = 'lazy',
 }: ResilientImageProps) {
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = resolveAssetUrl(src);
 
-  if (!src || failed) {
+  if (!resolvedSrc || failed) {
     return (
       <div
         role="img"
@@ -35,7 +37,7 @@ export function ResilientImage({
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       loading={loading}
       referrerPolicy="no-referrer"

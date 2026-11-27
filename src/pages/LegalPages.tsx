@@ -6,10 +6,10 @@ export function PrivacyPolicyPage() {
           Privacy Policy
         </h1>
         <p className="text-sm text-[#1B2921]/80 leading-relaxed">
-          Trek Uganda Wildlife Safaris collects only the personal contact and trip preference information you voluntarily submit when requesting a safari quote, submitting an enquiry, or completing a booking.
+          Trek Uganda Wildlife Safaris collects only the personal contact and trip preference information you voluntarily submit when requesting a safari quote or submitting an enquiry.
         </p>
         <p className="text-sm text-[#1B2921]/80 leading-relaxed">
-          Booking and customer records are stored securely with strict access controls and are never exposed publicly. Online payment transactions are processed via hosted payment provider checkout and verified server-side; card or mobile money credentials are never stored on our application servers.
+          Booking enquiries and traveller details are handled strictly for itinerary planning, permit reservations, and direct safari communication, and are never exposed publicly.
         </p>
         <p className="text-sm text-[#1B2921]/80 leading-relaxed">
           Interactive safari destination maps on this website integrate Google Maps features and are subject to the{' '}
@@ -42,7 +42,7 @@ export function TermsPage() {
           Sample safari itineraries and indicative rates displayed on this website serve as planning benchmarks until confirmed in writing by Trek Uganda Wildlife Safaris based on Uganda Wildlife Authority permit availability and seasonal lodge rates.
         </p>
         <p className="text-sm text-[#1B2921]/80 leading-relaxed">
-          Online payments are confirmed only once verified directly with our payment gateway. Enquiries submitted without payment carry zero obligation until you approve a formal itinerary and quotation.
+          Enquiries submitted through this website or WhatsApp carry zero obligation until you approve a formal itinerary and quotation arranged directly with our team.
         </p>
         <p className="text-sm text-[#1B2921]/80 leading-relaxed">
           This website integrates Google Maps features for destination exploration; by using the interactive map, you agree to be bound by the{' '}
