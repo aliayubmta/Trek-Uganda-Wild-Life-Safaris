@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { resolveAssetUrl } from '../lib/assetUrl';
 
-export const OFFICIAL_LOGO_URL =
-  '/assets/aistudio/WhatsApp_Image_2026-11-27_at_08.56.00_ae1be884.jpeg';
+export const OFFICIAL_LOGO_URL = '/assets/brand/trek-uganda-logo.jpeg';
 
 interface BrandLogoProps {
   logoUrl?: string;

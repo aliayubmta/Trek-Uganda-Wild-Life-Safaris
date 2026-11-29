@@ -13,7 +13,7 @@ export function AdminDestinationsModule({ getToken, onCatalogUpdated }: Props) {
   const [region, setRegion] = useState('Western Uganda');
   const [shortDescription, setShortDescription] = useState('');
   const [description, setDescription] = useState('');
-  const [heroImage, setHeroImage] = useState('/src/assets/images/hero_uganda_savannah_1795797249695.jpg');
+  const [heroImage, setHeroImage] = useState('/src/assets/images/uganda-savannah-elephants.jpg');
   const [lat, setLat] = useState('0.5');
   const [lng, setLng] = useState('30.5');
 
@@ -225,7 +225,7 @@ export function AdminBlogModule({ getToken, onCatalogUpdated }: Props) {
         category,
         excerpt,
         content,
-        featuredImage: '/src/assets/images/gorilla_bwindi_mist_1795797250481.jpg',
+        featuredImage: '/src/assets/images/bwindi-mountain-gorilla.jpg',
         seoTitle: seoTitle || title,
         metaDescription: metaDescription || excerpt,
         isPublished: true,

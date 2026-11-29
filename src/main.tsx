@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.tsx';
 
-// Tier 1 Google Maps Platform Demo Key Quota & Auth Failure Detection
+// Google Maps runtime error and quota fallback listeners
 (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => {
   window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
   window.dispatchEvent(new CustomEvent('gmp-map-fallback'));

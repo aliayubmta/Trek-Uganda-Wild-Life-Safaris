@@ -15,7 +15,7 @@ interface AdminPackagesModuleProps {
   onCatalogUpdated: () => Promise<void>;
 }
 
-const DEFAULT_HERO = '/src/assets/images/gorilla_bwindi_mist_1795797250481.jpg';
+const DEFAULT_HERO = '/src/assets/images/bwindi-mountain-gorilla.jpg';
 
 export function AdminPackagesModule({ getToken, onCatalogUpdated }: AdminPackagesModuleProps) {
   const [packages, setPackages] = useState<SafariPackage[]>([]);

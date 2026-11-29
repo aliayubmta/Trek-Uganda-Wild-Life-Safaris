@@ -23,6 +23,7 @@ import { ResilientImage } from '../components/ResilientImage';
 import { PackageCard } from '../components/PackageCard';
 import { UgandaInteractiveMap } from '../components/UgandaInteractiveMap';
 import { buildWhatsAppSafariUrl } from '../components/WhatsAppFloatingButton';
+import { BUNDLED_IMAGES } from '../lib/assetUrl';
 import type { GalleryItem } from '../types/safari';
 
 const WHY_CHOOSE_ITEMS = [
@@ -93,8 +94,7 @@ export function HomePage() {
   const [galleryCategory, setGalleryCategory] = useState('All');
   const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
 
-  const heroImage =
-    settings.hero_image || '/src/assets/images/hero_uganda_savannah_1795797249695.jpg';
+  const heroImage = settings.hero_image || BUNDLED_IMAGES.heroSavannah;
   const heroHeadline = settings.hero_headline || 'DISCOVER THE WILD. EXPERIENCE UGANDA.';
   const heroSubheadline =
     settings.hero_subheadline ||
@@ -305,14 +305,14 @@ export function HomePage() {
           <div className="lg:col-span-6 grid grid-cols-2 gap-4 min-h-[380px]">
             <div className="rounded-xl overflow-hidden bg-[#E8E3D5]">
               <ResilientImage
-                src="/src/assets/images/gorilla_bwindi_mist_1795797250481.jpg"
+                src={BUNDLED_IMAGES.gorillaBwindi}
                 alt="Mountain gorilla silverback in Bwindi forest"
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="rounded-xl overflow-hidden bg-[#E8E3D5] mt-8">
               <ResilientImage
-                src="/src/assets/images/luxury_safari_lodge_1795797253725.jpg"
+                src={BUNDLED_IMAGES.luxuryLodge}
                 alt="Safari eco-lodge suite overlooking Ugandan highlands"
                 className="w-full h-full object-cover"
               />
@@ -596,45 +596,87 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* SECTION K: TESTIMONIALS */}
+      {/* SECTION K: GUEST STORIES & COMMITMENTS */}
       <section className="py-20 sm:py-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-[1320px] mx-auto">
-          <div className="max-w-2xl mb-12">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#183D2E] mb-2">
-              Guest Perspectives
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#102D22]">
-              Traveller Stories &amp; Reviews
-            </h2>
-            <p className="mt-2 text-xs text-[#1B2921]/70">
-              Demonstration placeholders are clearly marked below until verified guest reviews are published by Trek Uganda Wildlife Safaris.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {testimonials.slice(0, 3).map((t) => (
-              <blockquote
-                key={t.id}
-                className="bg-white rounded-xl p-6 border border-[#102D22]/10 flex flex-col justify-between"
-              >
-                <div className="space-y-4">
-                  <div className="text-xs text-[#183D2E] font-medium">
-                    {t.safariTaken}
-                    {t.isPlaceholder && (
-                      <span className="text-[#1B2921]/60"> · Sample Placeholder</span>
-                    )}
+          {(() => {
+            const verifiedReviews = testimonials.filter((t) => !t.isPlaceholder);
+            if (verifiedReviews.length > 0) {
+              return (
+                <>
+                  <div className="max-w-2xl mb-12">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#183D2E] mb-2">
+                      Guest Perspectives
+                    </p>
+                    <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#102D22]">
+                      Traveller Stories &amp; Reviews
+                    </h2>
                   </div>
-                  <p className="text-sm leading-relaxed text-[#1B2921]/90 italic">“{t.quote}”</p>
-                </div>
-                <footer className="mt-6 pt-4 border-t border-[#102D22]/10">
-                  <p className="font-display text-sm font-semibold text-[#102D22]">
-                    {t.guestName}
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {verifiedReviews.slice(0, 3).map((t) => (
+                      <blockquote
+                        key={t.id}
+                        className="bg-white rounded-xl p-6 border border-[#102D22]/10 flex flex-col justify-between"
+                      >
+                        <div className="space-y-4">
+                          <div className="text-xs text-[#183D2E] font-medium">
+                            {t.safariTaken}
+                          </div>
+                          <p className="text-sm leading-relaxed text-[#1B2921]/90 italic">
+                            “{t.quote}”
+                          </p>
+                        </div>
+                        <footer className="mt-6 pt-4 border-t border-[#102D22]/10">
+                          <p className="font-display text-sm font-semibold text-[#102D22]">
+                            {t.guestName}
+                          </p>
+                          <p className="text-xs text-[#1B2921]/65">{t.guestOrigin}</p>
+                        </footer>
+                      </blockquote>
+                    ))}
+                  </div>
+                </>
+              );
+            }
+
+            return (
+              <div className="bg-white rounded-2xl p-8 sm:p-12 border border-[#102D22]/10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-7 space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#183D2E]">
+                    Safari Standard
                   </p>
-                  <p className="text-xs text-[#1B2921]/65">{t.guestOrigin}</p>
-                </footer>
-              </blockquote>
-            ))}
-          </div>
+                  <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#102D22] text-balance">
+                    Crafted Around Unhurried Field Time &amp; Direct Local Care
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#1B2921]/80 leading-relaxed">
+                    From securing Uganda Wildlife Authority gorilla and chimpanzee permits in advance to pairing every private 4x4 journey with experienced local guides, our team oversees every stage from Entebbe arrival to farewell.
+                  </p>
+                </div>
+                <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-3 lg:items-end">
+                  <Link
+                    to="/book"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded bg-[#102D22] text-[#F5F2E9] text-sm font-semibold hover:bg-[#183D2E] transition-colors"
+                  >
+                    Request a Tailored Itinerary
+                    <ArrowRight className="w-4 h-4 text-[#D6A84E]" />
+                  </Link>
+                  <a
+                    href={buildWhatsAppSafariUrl({
+                      whatsappNumber: settings.whatsapp_number,
+                      enquiry: 'Hello, I would like to discuss planning a private Uganda safari.',
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded border border-[#102D22]/20 text-[#102D22] text-sm font-semibold hover:border-[#102D22] transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4 text-[#183D2E]" />
+                    Message Our Safari Desk
+                  </a>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </section>
 
@@ -705,7 +747,7 @@ export function HomePage() {
       <section className="relative py-24 px-4 sm:px-6 lg:px-8 bg-[#183D2E] text-[#F5F2E9] overflow-hidden">
         <div className="absolute inset-0 opacity-25">
           <ResilientImage
-            src="/src/assets/images/kidepo_valley_expedition_1795797252634.jpg"
+            src={BUNDLED_IMAGES.kidepoExpedition}
             alt="Safari 4x4 overlooking Kidepo Valley at sunset"
             className="w-full h-full object-cover"
           />

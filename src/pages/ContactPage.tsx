@@ -17,7 +17,7 @@ export function ContactPage() {
 
   const phoneDisplay = settings.contact_phone || '+256 779 026325';
   const emailDisplay = settings.contact_email || 'enquiries@trekugandasafaris.example';
-  const addressDisplay = settings.physical_address || 'Kampala, Uganda (Address placeholder)';
+  const addressDisplay = settings.physical_address || 'Kampala, Uganda';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -119,7 +119,7 @@ export function ContactPage() {
                 <div className="flex items-start gap-3">
                   <Mail className="w-5 h-5 text-[#D6A84E] shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-xs text-[#F5F2E9]/60">Email (Editable in Admin)</p>
+                    <p className="text-xs text-[#F5F2E9]/60">Email</p>
                     <a href={`mailto:${emailDisplay}`} className="font-medium hover:text-[#D6A84E] break-all">
                       {emailDisplay}
                     </a>

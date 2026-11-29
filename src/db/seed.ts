@@ -1,4 +1,4 @@
-import { count } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
 import { db } from './index.ts';
 import {
   blogPosts,
@@ -13,16 +13,16 @@ import {
 } from './schema.ts';
 
 const IMAGES = {
-  heroSavannah: '/src/assets/images/hero_uganda_savannah_1795797249695.jpg',
-  gorillaBwindi: '/src/assets/images/gorilla_bwindi_mist_1795797250481.jpg',
-  murchisonFalls: '/src/assets/images/murchison_falls_nile_1795797251579.jpg',
-  queenElizabethLions: '/src/assets/images/queen_elizabeth_lions_1795797251491.jpg',
-  kibaleChimp: '/src/assets/images/kibale_chimpanzee_1795797251966.jpg',
-  lakeBunyonyi: '/src/assets/images/lake_bunyonyi_sunrise_1795797252427.jpg',
-  kidepoExpedition: '/src/assets/images/kidepo_valley_expedition_1795797252634.jpg',
-  luxuryLodge: '/src/assets/images/luxury_safari_lodge_1795797253725.jpg',
-  boatCruise: '/src/assets/images/uganda_boat_cruise_hippos_1795797253717.jpg',
-  rwenzoriTrek: '/src/assets/images/rwenzori_highlands_trek_1795797254465.jpg',
+  heroSavannah: '/src/assets/images/uganda-savannah-elephants.jpg',
+  gorillaBwindi: '/src/assets/images/bwindi-mountain-gorilla.jpg',
+  murchisonFalls: '/src/assets/images/murchison-falls-nile.jpg',
+  queenElizabethLions: '/src/assets/images/queen-elizabeth-lions.jpg',
+  kibaleChimp: '/src/assets/images/kibale-chimpanzee-forest.jpg',
+  lakeBunyonyi: '/src/assets/images/lake-bunyonyi-sunrise.jpg',
+  kidepoExpedition: '/src/assets/images/kidepo-valley-savannah.jpg',
+  luxuryLodge: '/src/assets/images/luxury-safari-lodge.jpg',
+  boatCruise: '/src/assets/images/kazinga-channel-boat-cruise.jpg',
+  rwenzoriTrek: '/src/assets/images/rwenzori-highlands-trek.jpg',
 };
 
 let seedPromise: Promise<void> | null = null;
@@ -40,6 +40,32 @@ export async function ensureSeeded(): Promise<void> {
 async function runSeed(): Promise<void> {
   const [{ value: pkgCount }] = await db.select({ value: count() }).from(safariPackages);
   if (Number(pkgCount) > 0) {
+    const existingLogo = await db
+      .select()
+      .from(siteSettings)
+      .where(eq(siteSettings.key, 'logo_url'))
+      .limit(1);
+    if (
+      existingLogo[0] &&
+      existingLogo[0].value.startsWith('/assets/') &&
+      !existingLogo[0].value.startsWith('/assets/brand/')
+    ) {
+      await db
+        .update(siteSettings)
+        .set({ value: '/assets/brand/trek-uganda-logo.jpeg', updatedAt: new Date() })
+        .where(eq(siteSettings.key, 'logo_url'));
+    }
+    const existingAddress = await db
+      .select()
+      .from(siteSettings)
+      .where(eq(siteSettings.key, 'physical_address'))
+      .limit(1);
+    if (existingAddress[0]?.value.includes('placeholder')) {
+      await db
+        .update(siteSettings)
+        .set({ value: 'Kampala, Uganda', updatedAt: new Date() })
+        .where(eq(siteSettings.key, 'physical_address'));
+    }
     return;
   }
 
@@ -63,8 +89,8 @@ async function runSeed(): Promise<void> {
     { key: 'contact_phone', value: '+256 779 026325' },
     { key: 'whatsapp_number', value: '256779026325' },
     { key: 'contact_email', value: 'enquiries@trekugandasafaris.example' },
-    { key: 'physical_address', value: 'Kampala, Uganda (Official address placeholder — editable in Admin)' },
-    { key: 'logo_url', value: '/assets/aistudio/WhatsApp_Image_2026-11-27_at_08.56.00_ae1be884.jpeg' },
+    { key: 'physical_address', value: 'Kampala, Uganda' },
+    { key: 'logo_url', value: '/assets/brand/trek-uganda-logo.jpeg' },
     { key: 'social_instagram', value: 'https://instagram.com' },
     { key: 'social_facebook', value: 'https://facebook.com' },
     { key: 'social_youtube', value: 'https://youtube.com' },
@@ -75,7 +101,7 @@ async function runSeed(): Promise<void> {
     },
     {
       key: 'why_choose_us_note',
-      value: 'Editable company commitments — update any point in Admin Dashboard > Website Content.',
+      value: 'Private 4x4 safari planning and Uganda Wildlife Authority permit coordination.',
     },
   ]).onConflictDoNothing();
 
@@ -775,38 +801,7 @@ async function runSeed(): Promise<void> {
     },
   ]);
 
-  await db.insert(testimonials).values([
-    {
-      guestName: 'Sample Guest Review — International Traveller',
-      guestOrigin: 'London, United Kingdom (Placeholder)',
-      safariTaken: '7-Day Uganda Wildlife and Gorilla Safari',
-      quote:
-        'Demonstration testimonial placeholder: Replace this sample entry with verified feedback from your Trek Uganda Wildlife Safaris guests inside the Admin Dashboard.',
-      rating: 5,
-      isPlaceholder: true,
-      isPublished: true,
-    },
-    {
-      guestName: 'Sample Guest Review — Family Safari',
-      guestOrigin: 'Kampala, Uganda (Placeholder)',
-      safariTaken: '5-Day Murchison Falls Wildlife Safari',
-      quote:
-        'Demonstration testimonial placeholder: Genuine client stories, trip highlights, and authentic photographs can be published and curated here once supplied.',
-      rating: 5,
-      isPlaceholder: true,
-      isPublished: true,
-    },
-    {
-      guestName: 'Sample Guest Review — Primate Expedition',
-      guestOrigin: 'Boston, United States (Placeholder)',
-      safariTaken: '10-Day Ultimate Uganda Safari',
-      quote:
-        'Demonstration testimonial placeholder: Edit or replace with verified guest reviews in Admin > Testimonials so visitors never see unverified claims.',
-      rating: 5,
-      isPlaceholder: true,
-      isPublished: true,
-    },
-  ]);
+  void testimonials;
 
   await db.insert(blogPosts).values([
     {

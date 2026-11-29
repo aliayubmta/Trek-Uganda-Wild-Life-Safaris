@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
 import { ResilientImage } from '../components/ResilientImage';
+import { BUNDLED_IMAGES } from '../lib/assetUrl';
 
 export function AboutPage() {
   const { settings } = useCatalog();
@@ -22,7 +23,7 @@ export function AboutPage() {
                 'Trek Uganda Wildlife Safaris connects international and Ugandan travellers with Uganda’s extraordinary wildlife, ancient forests, and welcoming communities through thoughtfully paced private safaris.'}
             </p>
             <p className="mt-4 text-sm leading-relaxed text-[#1B2921]/75">
-              Official company registration, licensing references, and physical office details can be updated directly by administrators inside the Website Content module—we never publish unverified claims or placeholder certifications as established facts.
+              Every itinerary is tailored by our Kampala-based safari planners—coordinating primate permits, private 4x4 transport, and handpicked lodges across Uganda from your arrival at Entebbe through your return flight.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
@@ -43,7 +44,7 @@ export function AboutPage() {
 
           <div className="lg:col-span-6 rounded-xl overflow-hidden min-h-[380px] bg-[#E8E3D5]">
             <ResilientImage
-              src="/src/assets/images/kidepo_valley_expedition_1795797252634.jpg"
+              src={BUNDLED_IMAGES.kidepoExpedition}
               alt="Custom 4x4 safari Land Cruiser in Uganda"
               loading="eager"
               className="w-full h-full object-cover"

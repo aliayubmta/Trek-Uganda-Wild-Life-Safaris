@@ -23,8 +23,8 @@ export const STATIC_SETTINGS: SiteSettingsMap = {
   contact_phone: '+256 779 026325',
   whatsapp_number: '256779026325',
   contact_email: 'enquiries@trekugandasafaris.example',
-  physical_address: 'Kampala, Uganda (Official address placeholder — editable in Admin)',
-  logo_url: resolveAssetUrl('/assets/aistudio/WhatsApp_Image_2026-11-27_at_08.56.00_ae1be884.jpeg'),
+  physical_address: 'Kampala, Uganda',
+  logo_url: resolveAssetUrl('/assets/brand/trek-uganda-logo.jpeg'),
   social_instagram: 'https://instagram.com',
   social_facebook: 'https://facebook.com',
   social_youtube: 'https://youtube.com',
@@ -792,41 +792,7 @@ export const STATIC_GALLERY: GalleryItem[] = [
   },
 ];
 
-export const STATIC_TESTIMONIALS: Testimonial[] = [
-  {
-    id: 'test-1',
-    guestName: 'Sample Guest Review — International Traveller',
-    guestOrigin: 'London, United Kingdom (Placeholder)',
-    safariTaken: '7-Day Uganda Wildlife and Gorilla Safari',
-    quote:
-      'Demonstration testimonial placeholder: Replace this sample entry with verified feedback from your Trek Uganda Wildlife Safaris guests inside the Admin Dashboard.',
-    rating: 5,
-    isPlaceholder: true,
-    isPublished: true,
-  },
-  {
-    id: 'test-2',
-    guestName: 'Sample Guest Review — Family Safari',
-    guestOrigin: 'Kampala, Uganda (Placeholder)',
-    safariTaken: '5-Day Murchison Falls Wildlife Safari',
-    quote:
-      'Demonstration testimonial placeholder: Genuine client stories, trip highlights, and authentic photographs can be published and curated here once supplied.',
-    rating: 5,
-    isPlaceholder: true,
-    isPublished: true,
-  },
-  {
-    id: 'test-3',
-    guestName: 'Sample Guest Review — Primate Expedition',
-    guestOrigin: 'Boston, United States (Placeholder)',
-    safariTaken: '10-Day Ultimate Uganda Safari',
-    quote:
-      'Demonstration testimonial placeholder: Edit or replace with verified guest reviews in Admin > Testimonials so visitors never see unverified claims.',
-    rating: 5,
-    isPlaceholder: true,
-    isPublished: true,
-  },
-];
+export const STATIC_TESTIMONIALS: Testimonial[] = [];
 
 export const STATIC_BLOG_POSTS: BlogPost[] = [
   {
